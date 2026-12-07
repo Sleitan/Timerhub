@@ -1,0 +1,16 @@
+## Interface: 120100, 120105, 120107
+## Title: TimerHub
+## Notes: Samler timere, varsler, nedtellinger og cast-varsler fra BigWigs, EXBoss og Northern Sky Raid Tools på ett sted.
+## Author: Simen
+## Version: 0.5.0
+## OptionalDeps: BigWigs, ExwindCore, EXBoss, NorthernSkyRaidTools, LibSharedMedia-3.0
+## SavedVariables: TimerHubDB
+
+Core.lua
+Display.lua
+Options.lua
+Sources\BigWigs.lua
+Sources\EXBoss.lua
+Sources\NSRT.lua
+Sources\Blizzard.lua
+Init.lua
