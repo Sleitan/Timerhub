@@ -2,7 +2,7 @@
 
 TimerHub is a lightweight retail WoW addon (Lua, Interface 12.x / Midnight) that gathers timers,
 warnings, countdowns and cast alerts from BigWigs, EXBoss and Northern Sky Raid Tools (NSRT)
-into four display areas of its own, merges duplicates and can hide the original displays
+into five display areas of its own, merges duplicates and can hide the original displays
 (sound and voices keep working). User documentation: README.md.
 
 - GitHub: https://github.com/Sleitan/Timerhub (user Sleitan), remote `git@github.com:Sleitan/Timerhub.git` (SSH)
@@ -16,7 +16,9 @@ into four display areas of its own, merges duplicates and can hide the original 
 ## Files
 - `TimerHub.toc`: load order; Core → Display → Options → Sources/* → Init
 - `Core.lua`: shared state, merging and dedup
-- `Display.lua`: the four areas (timers, cast alerts, text warnings, countdown)
+- `Display.lua`: the five areas (timers, emphasized timers, cast alerts, text warnings, countdown).
+  Bar groups share `NewGroup`/`StyleGroup`/`RefreshGroup`; each group picks its entries with an
+  `Accept*(e, rem)` function. A timer is in either `bars` or `emph`, based on `db.emph.threshold`.
 - `Options.lua`: settings panel; `Init.lua`: startup, events, `/th` commands, Blizzard CVars
 - `Sources/BigWigs.lua`, `EXBoss.lua`, `NSRT.lua`, `Blizzard.lua`: one hook per source
 - SavedVariables: `TimerHubDB` (lives in WTF/, never in the repo)

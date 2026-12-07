@@ -32,6 +32,13 @@ TH.defaults = {
 		width = 220, height = 18, spacing = 2, max = 4, growUp = false,
 		fontSize = 11, emphasize = 0, showTags = false,
 	},
+	-- Timers move here from "bars" when they have <= threshold seconds left (like BigWigs' emphasized bars).
+	emph = {
+		enabled = true, threshold = 10,
+		point = { "CENTER", "CENTER", 0, 30 },
+		width = 300, height = 26, spacing = 3, max = 5, growUp = false,
+		fontSize = 16, emphasize = 5, showTags = true,
+	},
 	warn = {
 		point = { "CENTER", "CENTER", 0, 180 },
 		fontSize = 22, duration = 3, merge = 2, max = 4, blizzard = true,

@@ -1,5 +1,5 @@
 -- TimerHub: display
--- Four movable areas: timers, cast alerts, text warnings and countdown.
+-- Five movable areas: timers, emphasized timers, cast alerts, text warnings and countdown.
 local _, ns = ...
 local TH = ns.TH
 
@@ -180,7 +180,8 @@ local function MakeMover(key, label, cfg)
 	f.title = label
 	f.label:SetText(label)
 	f.cfg = cfg
-	f.cfgKey = key == "Bars" and "bars" or key == "Casts" and "casts" or key == "Warn" and "warn" or "countdown"
+	f.cfgKey = key == "Bars" and "bars" or key == "Emph" and "emph" or key == "Casts" and "casts"
+		or key == "Warn" and "warn" or "countdown"
 	return f
 end
 
@@ -223,7 +224,7 @@ function TH:ShowGrid(show)
 end
 
 ------------------------------------------------------------------------
--- Bar groups (timers and casts)
+-- Bar groups (timers, emphasized timers and casts)
 ------------------------------------------------------------------------
 local function CreateBar(parent)
 	local b = CreateFrame("StatusBar", nil, parent)
@@ -275,8 +276,9 @@ local function RefreshGroup(g, entries, now, accept, owners)
 	local cfg = g.cfg
 	wipe(sorted)
 	for _, e in ipairs(entries) do
-		if accept[e.category] and not TH:IsHidden(e, owners) then
-			e._rem = TH:Remaining(e, now)
+		local rem = TH:Remaining(e, now)
+		if accept(e, rem) and not TH:IsHidden(e, owners) then
+			e._rem = rem
 			sorted[#sorted + 1] = e
 		end
 	end
@@ -343,14 +345,23 @@ end
 ------------------------------------------------------------------------
 -- Updating
 ------------------------------------------------------------------------
-local ACCEPT_BARS = { boss = true, assign = true }
-local ACCEPT_CASTS = { cast = true }
+-- Which entries each bar group shows. A boss/assign timer is in either "bars" or "emph",
+-- depending on time left; paused timers stay in "bars".
+local BAR_CATS = { boss = true, assign = true }
+local function IsEmph(e, rem)
+	local c = TH.db.emph
+	return c.enabled and not e.paused and rem <= c.threshold
+end
+local function AcceptBars(e, rem) return BAR_CATS[e.category] and not IsEmph(e, rem) end
+local function AcceptEmph(e, rem) return BAR_CATS[e.category] and IsEmph(e, rem) end
+local function AcceptCasts(e) return e.category == "cast" end
 
 function TH:RefreshDisplay()
 	local now, db = GetTime(), self.db
 	local owners = self:BuildOwners()
-	RefreshGroup(self.groups.bars, self.entries, now, ACCEPT_BARS, owners)
-	RefreshGroup(self.groups.casts, self.entries, now, ACCEPT_CASTS, owners)
+	RefreshGroup(self.groups.bars, self.entries, now, AcceptBars, owners)
+	RefreshGroup(self.groups.emph, self.entries, now, AcceptEmph, owners)
+	RefreshGroup(self.groups.casts, self.entries, now, AcceptCasts, owners)
 
 	-- Warnings
 	local wc = db.warn
@@ -453,10 +464,11 @@ function TH:InitDisplay()
 	local db = self.db
 	self.groups = {}
 	local barsAnchor = MakeMover("Bars", "TimerHub – timers", db.bars)
+	local emphAnchor = MakeMover("Emph", "TimerHub – emphasized", db.emph)
 	local castAnchor = MakeMover("Casts", "TimerHub – casts", db.casts)
 	self.warnAnchor = MakeMover("Warn", "TimerHub – warnings", db.warn)
 	self.cdAnchor = MakeMover("Countdown", "TimerHub – countdown", db.countdown)
-	self.movers = { barsAnchor, castAnchor, self.warnAnchor, self.cdAnchor }
+	self.movers = { barsAnchor, emphAnchor, castAnchor, self.warnAnchor, self.cdAnchor }
 
 	-- All frames are created up front, so we never create anything mid-combat.
 	local function NewGroup(anchor, cfg, enabled)
@@ -465,6 +477,7 @@ function TH:InitDisplay()
 		return g
 	end
 	self.groups.bars = NewGroup(barsAnchor, db.bars)
+	self.groups.emph = NewGroup(emphAnchor, db.emph, function() return db.emph.enabled end)
 	self.groups.casts = NewGroup(castAnchor, db.casts, function() return db.casts.enabled end)
 	self.warnFrames = {}
 	for i = 1, 8 do self.warnFrames[i] = CreateWarning(self.warnAnchor) end

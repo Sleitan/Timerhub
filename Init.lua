@@ -78,8 +78,9 @@ function TH:RunTest()
 	-- Same spell, almost the same time -> one bar
 	self:Upsert("bigwigs", "test2", { spellId = 1449, text = "Arcane Orbs", icon = icon(1449), expires = now + 20, duration = 25 })
 	self:Upsert("exboss", "test2", { spellId = 1449, text = "Orbs", icon = icon(1449), expires = now + 21, duration = 25 })
-	-- Soon -> red bar and countdown
+	-- Soon -> emphasized group, red bar and countdown
 	self:Upsert("exboss", "test3", { text = "Shadow Crash", icon = icon(118), expires = now + 7, duration = 10 })
+	self:Upsert("bigwigs", "test5", { spellId = 2139, text = "Interrupt", icon = icon(2139), expires = now + 9.5, duration = 15 })
 	-- Your NSRT assignment (purple)
 	self:Upsert("nsrt", "test4", { category = "assign", spellId = 740, text = "Tranquility", icon = icon(740), expires = now + 15, duration = 15 })
 	-- Cast alert from EXBoss

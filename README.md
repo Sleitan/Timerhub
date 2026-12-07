@@ -1,16 +1,17 @@
 # TimerHub 0.5.0
 
-Gathers the displays from **BigWigs**, **EXBoss** and **Northern Sky Raid Tools** into four areas that you control:
+Gathers the displays from **BigWigs**, **EXBoss** and **Northern Sky Raid Tools** into five areas that you control:
 
 | Area | Contents |
 |---|---|
 | Timers | Boss timers (BigWigs + EXBoss, merged) and NSRT assignments (purple) |
+| Emphasized timers | Timers move here from Timers when they are about to happen (default: 10 sec or less) |
 | Cast alerts | Casts detected by EXBoss, including trash in M+ (icon/ring/castbar become one bar) |
 | Text warnings | BigWigs messages and EXBoss centered text, merged |
 | Countdown | Big numbers for whatever happens within the next few seconds |
 
 ## Positioning
-`/th unlock` (or Settings > Position) shows the four boxes with their coordinates.
+`/th unlock` (or Settings > Position) shows the five boxes with their coordinates.
 - **Drag** with the mouse. With "Snap to grid while dragging" on, the box snaps to the nearest grid line.
 - **Click** a box and use the **arrow keys** (1 px), or **Shift + arrow key** (10 px).
 - **Right-click** centers the box horizontally. **Shift + right-click** resets it to the default.
@@ -21,10 +22,15 @@ The arrow keys don't work in combat.
 ## Settings
 `/th` opens the menu (also under Esc > Options > AddOns > TimerHub):
 - **General:** move the areas, test, scale, font, bar texture, merge window
-- **Timers / Cast alerts / Text warnings / Countdown:** size, count, direction, etc.
+- **Timers / Emphasized timers / Cast alerts / Text warnings / Countdown:** size, count, direction, etc.
 - **Hide originals:** turn off each addon's own display, while data, sound and voices keep working
 
 Commands: `/th unlock`, `/th lock`, `/th test`, `/th status`, `/th debug`, `/th clear`, `/th reset`.
+
+## Emphasized timers (Settings > Emphasized timers)
+Like BigWigs' emphasized bars: when a timer has **Moves at (sec)** or less left, it leaves the
+Timers group and shows in its own group, with its own position, size, font, count and growth direction.
+Paused timers stay in Timers. Turn off **Show emphasized group** to keep every timer in Timers.
 
 ## Troubleshooting: /th debug
 Shows which addons were found, which "Hide" options are on, and for each hook

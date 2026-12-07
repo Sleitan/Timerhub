@@ -9,9 +9,9 @@ local function Build()
 
 	local function onChange() TH:ApplySettings() end
 
-	local paths = { [db] = "root", [db.bars] = "bars", [db.casts] = "casts", [db.warn] = "warn",
+	local paths = { [db] = "root", [db.bars] = "bars", [db.emph] = "emph", [db.casts] = "casts", [db.warn] = "warn",
 		[db.countdown] = "countdown", [db.hide] = "hide",
-		[db.bars.point] = "barsPoint", [db.casts.point] = "castsPoint",
+		[db.bars.point] = "barsPoint", [db.emph.point] = "emphPoint", [db.casts.point] = "castsPoint",
 		[db.warn.point] = "warnPoint", [db.countdown.point] = "countdownPoint" }
 	local function Setting(cat, tbl, key, name)
 		local var = "TimerHub_" .. paths[tbl] .. "_" .. key
@@ -84,7 +84,7 @@ local function Build()
 	Slider(pos, db, "gridSize", "Grid size (px)", 4, 64, 4)
 	TH.positionSettings = {}
 	local areas = {
-		{ db.bars.point, "Timers" }, { db.casts.point, "Cast alerts" },
+		{ db.bars.point, "Timers" }, { db.emph.point, "Emphasized timers" }, { db.casts.point, "Cast alerts" },
 		{ db.warn.point, "Text warnings" }, { db.countdown.point, "Countdown" },
 	}
 	for _, a in ipairs(areas) do
@@ -105,6 +105,20 @@ local function Build()
 	Slider(bars, db.bars, "emphasize", "Red when fewer sec left", 0, 15, 1)
 	Check(bars, db.bars, "growUp", "Grow upwards")
 	Check(bars, db.bars, "showTags", "Show source tags (BW/EX/NS)")
+
+	-- Emphasized timers
+	local emph = Settings.RegisterVerticalLayoutSubcategory(root, "Emphasized timers")
+	Check(emph, db.emph, "enabled", "Show emphasized group",
+		"Timers move from the Timers group to this one when they are about to happen. Off: all timers stay in Timers.")
+	Slider(emph, db.emph, "threshold", "Moves at (sec)", 3, 30, 1)
+	Slider(emph, db.emph, "width", "Width", 120, 600, 5)
+	Slider(emph, db.emph, "height", "Height", 12, 60, 1)
+	Slider(emph, db.emph, "spacing", "Spacing", 0, 10, 1)
+	Slider(emph, db.emph, "max", "Max bars", 1, 15, 1)
+	Slider(emph, db.emph, "fontSize", "Font size", 8, 32, 1)
+	Slider(emph, db.emph, "emphasize", "Red when fewer sec left", 0, 15, 1)
+	Check(emph, db.emph, "growUp", "Grow upwards")
+	Check(emph, db.emph, "showTags", "Show source tags (BW/EX/NS)")
 
 	-- Casts
 	local casts = Settings.RegisterVerticalLayoutSubcategory(root, "Cast alerts")
