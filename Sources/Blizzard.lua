@@ -1,6 +1,6 @@
--- TimerHub: Blizzards egne boss-varsler (ENCOUNTER_WARNING)
--- I Midnight kommer mange boss-varsler rett fra spillet. BigWigs viser dem uten å
--- sende en melding vi kan lytte på, så vi leser hendelsen direkte.
+-- TimerHub: Blizzard's own boss warnings (ENCOUNTER_WARNING)
+-- In Midnight many boss warnings come straight from the game. BigWigs shows them without
+-- sending a message we can listen to, so we read the event directly.
 local _, ns = ...
 local TH = ns.TH
 
@@ -13,11 +13,11 @@ function TH:InitBlizzard()
 	f:RegisterEvent("ENCOUNTER_WARNING")
 	f:SetScript("OnEvent", function(_, _, info)
 		if not TH.db.warn.blizzard or type(info) ~= "table" then return end
-		TH.stats["Blizzard varsler"] = TH.stats["Blizzard varsler"] or { calls = 0, hidden = 0 }
-		TH.stats["Blizzard varsler"].calls = TH.stats["Blizzard varsler"].calls + 1
+		TH.stats["Blizzard warnings"] = TH.stats["Blizzard warnings"] or { calls = 0, hidden = 0 }
+		TH.stats["Blizzard warnings"].calls = TH.stats["Blizzard warnings"].calls + 1
 		local text = info.text
 		if not TH.Has(text) then return end
-		-- Teksten er en mal med plass til kaster/mål (secret, men format er lov).
+		-- The text is a template with slots for caster/target (secret, but format is allowed).
 		local ok, formatted = pcall(string.format, text, info.casterName, info.targetName)
 		TH:AddWarning("blizzard", {
 			text = ok and formatted or text,

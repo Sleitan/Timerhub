@@ -1,7 +1,7 @@
--- TimerHub: EXBoss-kilde
--- EXBoss har ingen generell hendelse for timere/varsler, så vi legger oss foran
--- visningsfunksjonene: vi leser dataene, og kaller originalen bare hvis den ikke
--- skal skjules. Stemmer spilles fra EXBoss sin egen motor og påvirkes ikke.
+-- TimerHub: EXBoss source
+-- EXBoss has no general event for timers/warnings, so we place ourselves in front of
+-- the display functions: we read the data, and call the original only if it is not
+-- to be hidden. Voices play from EXBoss' own engine and are not affected.
 local _, ns = ...
 local TH = ns.TH
 local Plain, PlainNumber, Has, Wrap = TH.Plain, TH.PlainNumber, TH.Has, TH.Wrap
@@ -17,7 +17,7 @@ local function FromTimer(t)
 	local cast = PlainNumber(t.castTime)
 	local dur = PlainNumber(t.timerBarDuration) or PlainNumber(t.duration)
 	if not cast and dur then cast = now + dur end
-	-- Blizzards timeline-ID (samme som BigWigs bruker) ligger i ett av disse feltene.
+	-- Blizzard's timeline ID (the same one BigWigs uses) is in one of these fields.
 	local ev = PlainNumber(t.fixedAITimelineEventID) or PlainNumber(t.timelineEventID)
 	if not ev and (Plain(t.timelineManaged) == true or Plain(t.source) == "blizzard") then
 		ev = PlainNumber(t.eventID)
@@ -51,11 +51,11 @@ local function HookTimeline(TB, label)
 	Wrap(TB, "StopExternalTimer", function(orig, self, id)
 		TH:Remove("exboss", id)
 		return orig(self, id)
-	end, label .. " (stopp)")
+	end, label .. " (stop)")
 	Wrap(TB, "ReleaseAll", function(orig, self, ...)
 		TH:RemoveWhere("exboss", function(h) return type(h) ~= "string" or not h:find("^cast:") end)
 		return orig(self, ...)
-	end, label .. " (nullstill)")
+	end, label .. " (reset)")
 end
 
 local castSeq = 0
@@ -91,7 +91,7 @@ local function HookCastDisplay(D, label)
 	Wrap(D, "StopByOwner", function(orig, self, owner, ...)
 		if Has(owner) then TH:Remove("exboss", CastHandle({ owner = owner })) end
 		return orig(self, owner, ...)
-	end, label .. " (stopp)")
+	end, label .. " (stop)")
 end
 
 function TH:InitEXBoss()
@@ -99,10 +99,10 @@ function TH:InitEXBoss()
 	if not (UI and UI.TimerBar) or self.exHooked then return end
 	self.exHooked = true
 
-	HookTimeline(UI.TimerBar, "EXBoss timerbar")
-	if UI.BunBar then HookTimeline(UI.BunBar, "EXBoss bun-bar") end -- EXBoss sin alternative timeline-stil
+	HookTimeline(UI.TimerBar, "EXBoss timer bar")
+	if UI.BunBar then HookTimeline(UI.BunBar, "EXBoss bun bar") end -- EXBoss' alternative timeline style
 
-	-- Sentrert tekst
+	-- Centered text
 	Wrap(UI.FlashTextMedium, "Show", function(orig, self, payload, text, duration)
 		local p = type(payload) == "table" and payload or {}
 		local t = text
@@ -110,16 +110,16 @@ function TH:InitEXBoss()
 		if Has(t) then
 			TH:AddWarning("exboss", { text = t, spellId = p.spellID, icon = p.iconFileID or SpellIcon(p.spellID) })
 		end
-		if TH.db.hide.exText then TH.Hidden("EXBoss tekst") return end
+		if TH.db.hide.exText then TH.Hidden("EXBoss text") return end
 		return orig(self, payload, text, duration)
-	end, "EXBoss tekst")
+	end, "EXBoss text")
 
-	-- Nedtelling: brukes bare i TimerHub sin nedtelling ("cd"), aldri som bar.
-	-- Da respekteres det om du har slått av baren for evnen i EXBoss.
+	-- Countdown: used only in TimerHub's countdown ("cd"), never as a bar.
+	-- That way, turning off the bar for the ability in EXBoss is respected.
 	local cdSeq = 0
 	Wrap(UI.Countdown, "Show", function(orig, self, spec)
 		local tid = type(spec) == "table" and Plain(spec.traceTimerID)
-		if type(spec) == "table" and not (tid and TH.handles.exboss[tid]) then -- har allerede baren
+		if type(spec) == "table" and not (tid and TH.handles.exboss[tid]) then -- already have the bar
 			local now = GetTime()
 			local dur = PlainNumber(spec.duration) or 5
 			cdSeq = cdSeq + 1
@@ -132,11 +132,11 @@ function TH:InitEXBoss()
 				duration = dur,
 			})
 		end
-		if TH.db.hide.exCountdown then TH.Hidden("EXBoss nedtelling") return end
+		if TH.db.hide.exCountdown then TH.Hidden("EXBoss countdown") return end
 		return orig(self, spec)
-	end, "EXBoss nedtelling")
+	end, "EXBoss countdown")
 
-	-- Cast-varsler (ikon, ring og castbar viser samme cast -> én bar hos oss)
+	-- Cast alerts (icon, ring and castbar show the same cast -> one bar for us)
 	for _, key in ipairs({ "IconAlert", "RingProgress", "CastProgressBar" }) do
 		if UI[key] then HookCastDisplay(UI[key], "EXBoss " .. key) end
 	end

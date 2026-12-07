@@ -1,6 +1,6 @@
 -- TimerHub: Core
--- Felles datamodell. Hver kilde (bigwigs/exboss/nsrt) sender inn "handles";
--- like timere slås sammen til én "entry" som vises som én bar.
+-- Shared data model. Each source (bigwigs/exboss/nsrt) submits "handles";
+-- identical timers are merged into one "entry" that is shown as one bar.
 local _, ns = ...
 local TH = {}
 ns.TH = TH
@@ -14,13 +14,13 @@ TH.defaults = {
 	version = 2,
 	locked = true,
 	scale = 1,
-	font = "Friz Quadrata TT",     -- navn i LibSharedMedia
-	texture = "Blizzard",          -- navn i LibSharedMedia
-	mergeWindow = 2.5,             -- hvor tett i tid like timere må være
-	snap = true, gridSize = 16, showGrid = true,  -- plassering
-	onePerAbility = true,     -- vis bare én addons timer når flere har samme evne
-	preferSource = "bigwigs", -- hvilken addon som vinner (bigwigs/exboss)
-	respectBW = true,         -- skjul evner du har slått av i BigWigs, også fra andre addons
+	font = "Friz Quadrata TT",     -- name in LibSharedMedia
+	texture = "Blizzard",          -- name in LibSharedMedia
+	mergeWindow = 2.5,             -- how close in time identical timers must be
+	snap = true, gridSize = 16, showGrid = true,  -- positioning
+	onePerAbility = true,     -- show only one addon's timer when several have the same ability
+	preferSource = "bigwigs", -- which addon wins (bigwigs/exboss)
+	respectBW = true,         -- hide abilities you disabled in BigWigs, from other addons too
 	bars = {
 		point = { "CENTER", "CENTER", 320, 60 },
 		width = 240, height = 20, spacing = 2, max = 8, growUp = false,
@@ -41,7 +41,7 @@ TH.defaults = {
 		point = { "CENTER", "CENTER", 0, 90 },
 		threshold = 5, fontSize = 44, showName = true, includeAssign = true,
 	},
-	-- Skjul originalvisningen (data og lyd fortsetter å komme).
+	-- Hide the original display (data and sound keep coming).
 	hide = {
 		bwBars = false, bwMessages = false, bwCountdown = false,
 		exBars = false, exText = false, exCountdown = false, exCasts = false,
@@ -50,12 +50,12 @@ TH.defaults = {
 	},
 }
 
--- Kildeprioritet: høyest vinner når tekst/ikon/tid skal velges for en sammenslått timer.
+-- Source priority: highest wins when text/icon/time are picked for a merged timer.
 TH.priority = { bigwigs = 3, exboss = 2, nsrt = 1, blizzard = 0 }
 TH.tags = { bigwigs = "BW", exboss = "EX", nsrt = "NS", blizzard = "BL" }
 
--- Secret values kan vises (SetText/SetTexture), men ikke sammenlignes eller regnes på.
--- type() er trygt å kalle på secret values, så vi bruker det i stedet for == nil.
+-- Secret values can be displayed (SetText/SetTexture), but not compared or used in arithmetic.
+-- type() is safe to call on secret values, so we use it instead of == nil.
 local function Has(v) return type(v) ~= "nil" end
 TH.Has = Has
 function TH.IsSecret(v) return Has(v) and issecretvalue(v) or false end
@@ -79,7 +79,7 @@ local function KeyText(text)
 	if type(text) == "string" and text ~= "" then return text:lower() end
 end
 
--- Finn en eksisterende entry som er "den samme" timeren.
+-- Find an existing entry that is "the same" timer.
 function TH:FindMatch(d)
 	if d.eventId then
 		for _, e in ipairs(self.entries) do
@@ -99,7 +99,7 @@ function TH:FindMatch(d)
 	end
 end
 
--- Velg visningsfelter fra kilden med høyest prioritet.
+-- Pick display fields from the highest-priority source.
 function TH:Resolve(e)
 	local best, bestP
 	e.eventIds, e.spellIds, e.keyTexts, e.srcSet = {}, {}, {}, {}
@@ -169,7 +169,7 @@ function TH:Remove(source, handle)
 	if next(e.data) then self:Resolve(e) else RemoveEntry(self, e) end
 end
 
--- Fjern alle handles fra en kilde (valgfritt filtrert).
+-- Remove all handles from a source (optionally filtered).
 function TH:RemoveWhere(source, filter)
 	local list = {}
 	for h in pairs(self.handles[source]) do
@@ -189,7 +189,7 @@ function TH:Remaining(e, now)
 	return (e.expires or now) - now
 end
 
--- Rydd bort utløpte timere (i tilfelle en kilde ikke sendte stopp).
+-- Clean up expired timers (in case a source never sent a stop).
 function TH:Prune(now)
 	for i = #self.entries, 1, -1 do
 		local e = self.entries[i]
@@ -198,7 +198,7 @@ function TH:Prune(now)
 end
 
 ------------------------------------------------------------------------
--- Varsler (sentrert tekst)
+-- Warnings (centered text)
 ------------------------------------------------------------------------
 TH.warnings = {}
 
@@ -235,7 +235,7 @@ function TH:PruneWarnings(now)
 end
 
 ------------------------------------------------------------------------
--- Duplikater og respekt for innstillinger i kildeaddonene
+-- Duplicates and respecting the source addons' settings
 ------------------------------------------------------------------------
 function TH:ApplyPriority()
 	if self.db.preferSource == "exboss" then
@@ -255,17 +255,17 @@ local function BestPrio(e)
 	return b
 end
 
--- Har du slått av dette flagget (BAR/MESSAGE) for evnen i den aktive BigWigs-modulen?
+-- Have you disabled this flag (BAR/MESSAGE) for the ability in the active BigWigs module?
 function TH:BWDisabledSpell(sid, flag)
 	local m = self.bwModule
 	if not (m and sid and self.db.respectBW) then return false end
 	local ok, toggles = pcall(m.GetOption, m, sid)
-	if not ok or toggles == nil then return false end -- BigWigs kjenner ikke evnen
+	if not ok or toggles == nil then return false end -- BigWigs does not know the ability
 	local ok2, on = pcall(m.CheckOption, m, sid, flag)
 	return ok2 and not on
 end
 
--- Hvem "eier" hver evne akkurat nå (høyeste kildeprioritet blant aktive timere)?
+-- Who "owns" each ability right now (highest source priority among active timers)?
 function TH:BuildOwners()
 	local ev, sp = {}, {}
 	for _, e in ipairs(self.entries) do
@@ -297,7 +297,7 @@ function TH.MergeDefaults(src, dst)
 	for k, v in pairs(src) do
 		if type(v) == "table" then
 			if type(dst[k]) ~= "table" or k == "point" and #dst[k] ~= 4 then dst[k] = {} end
-			if k == "point" and #dst[k] == 4 then -- behold lagret posisjon
+			if k == "point" and #dst[k] == 4 then -- keep saved position
 			else TH.MergeDefaults(v, dst[k]) end
 		elseif dst[k] == nil then
 			dst[k] = v
@@ -306,9 +306,9 @@ function TH.MergeDefaults(src, dst)
 	return dst
 end
 
--- Hjelper for å legge seg "foran" en funksjon i en annen addon.
--- fn(orig, ...) bestemmer selv om originalen kalles. Alle wraps registreres,
--- så de kan sjekkes (/th debug) og legges på igjen hvis noe har byttet dem ut.
+-- Helper to place ourselves "in front of" a function in another addon.
+-- fn(orig, ...) decides itself whether the original is called. All wraps are registered
+-- so they can be checked (/th debug) and reapplied if something has replaced them.
 TH.wraps = {}
 TH.stats = {}
 function TH.Wrap(tbl, name, fn, label)
@@ -328,13 +328,13 @@ function TH.Wrap(tbl, name, fn, label)
 	return true
 end
 
--- Teller skjulte kall (brukes av kildene)
+-- Counts hidden calls (used by the sources)
 function TH.Hidden(label)
 	local s = TH.stats[label]
 	if s then s.hidden = s.hidden + 1 end
 end
 
--- Legg wrappen på igjen hvis en addon har erstattet funksjonen etter oss.
+-- Reapply the wrap if an addon has replaced the function after us.
 function TH:CheckWraps()
 	local fixed = 0
 	for _, w in ipairs(self.wraps) do

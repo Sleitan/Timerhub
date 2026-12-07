@@ -1,63 +1,63 @@
 # TimerHub 0.5.0
 
-Samler visningen fra **BigWigs**, **EXBoss** og **Northern Sky Raid Tools** i fire områder du styrer selv:
+Gathers the displays from **BigWigs**, **EXBoss** and **Northern Sky Raid Tools** into four areas that you control:
 
-| Område | Innhold |
+| Area | Contents |
 |---|---|
-| Timere | Boss-timere (BigWigs + EXBoss, slått sammen) og NSRT-assignments (lilla) |
-| Cast-varsler | Casts EXBoss oppdager, bl.a. trash i M+ (ikon/ring/castbar blir én bar) |
-| Tekstvarsler | BigWigs-meldinger og EXBoss sentrert tekst, slått sammen |
-| Nedtelling | Store tall for det som skjer innen noen få sekunder |
+| Timers | Boss timers (BigWigs + EXBoss, merged) and NSRT assignments (purple) |
+| Cast alerts | Casts detected by EXBoss, including trash in M+ (icon/ring/castbar become one bar) |
+| Text warnings | BigWigs messages and EXBoss centered text, merged |
+| Countdown | Big numbers for whatever happens within the next few seconds |
 
-## Plassering
-`/th unlock` (eller Innstillinger > Plassering) viser de fire boksene med koordinater.
-- **Dra** med musa. Med «Fest til rutenett» legger boksen seg på nærmeste rutenettlinje.
-- **Klikk** på en boks og bruk **piltastene** (1 px), eller **Shift + piltast** (10 px).
-- **Høyreklikk** sentrerer boksen vannrett. **Shift + høyreklikk** setter den tilbake til standard.
-- **X/Y-glidere** under Innstillinger > Plassering gir nøyaktige verdier (avstand fra skjermens midtpunkt).
-- `/th grid` slår rutenettet av/på. Den røde streken er skjermens midtlinje.
-Piltastene virker ikke i kamp.
+## Positioning
+`/th unlock` (or Settings > Position) shows the four boxes with their coordinates.
+- **Drag** with the mouse. With "Snap to grid while dragging" on, the box snaps to the nearest grid line.
+- **Click** a box and use the **arrow keys** (1 px), or **Shift + arrow key** (10 px).
+- **Right-click** centers the box horizontally. **Shift + right-click** resets it to the default.
+- **X/Y sliders** under Settings > Position give exact values (offset from the screen center).
+- `/th grid` toggles the grid. The red line is the screen's center line.
+The arrow keys don't work in combat.
 
-## Innstillinger
-`/th` åpner menyen (også under Esc > Options > AddOns > TimerHub):
-- **Generelt:** flytt områdene, test, skala, font, bar-tekstur, sammenslåingsvindu
-- **Timere / Cast-varsler / Tekstvarsler / Nedtelling:** størrelse, antall, retning m.m.
-- **Skjul originaler:** slå av visningen i hver addon, mens data, lyd og stemmer fortsetter
+## Settings
+`/th` opens the menu (also under Esc > Options > AddOns > TimerHub):
+- **General:** move the areas, test, scale, font, bar texture, merge window
+- **Timers / Cast alerts / Text warnings / Countdown:** size, count, direction, etc.
+- **Hide originals:** turn off each addon's own display, while data, sound and voices keep working
 
-Kommandoer: `/th unlock`, `/th lock`, `/th test`, `/th status`, `/th debug`, `/th clear`, `/th reset`.
+Commands: `/th unlock`, `/th lock`, `/th test`, `/th status`, `/th debug`, `/th clear`, `/th reset`.
 
-## Feilsøking: /th debug
-Viser hvilke addons som er funnet, hvilke «Skjul»-valg som er på, og for hver kobling
-hvor mange ganger den er brukt og hvor mange ganger den har skjult noe (kall / skjult).
-- **0 kall:** addonen har ikke vist noe av den typen ennå (gjelder bare ekte boss-/trash-kamper, ikke testmodus).
-- **Kall, men 0 skjult:** «Skjul»-valget er av.
-- **Rød linje:** koblingen er borte (TimerHub prøver å legge den på igjen automatisk).
+## Troubleshooting: /th debug
+Shows which addons were found, which "Hide" options are on, and for each hook
+how many times it has been used and how many times it has hidden something (calls / hidden).
+- **0 calls:** the addon hasn't shown anything of that type yet (only real boss/trash fights count, not test mode).
+- **Calls, but 0 hidden:** the "Hide" option is off.
+- **Red line:** the hook is gone (TimerHub tries to reapply it automatically).
 
-## Viktig
-- Skjulingen gjelder bare **nye** timere/varsler fra ekte kamper. Testbarer og forhåndsvisninger
-  fra BigWigs (`/bw`) og EXBoss sine innstillinger går utenom og vil fortsatt vises.
-- Ikke skru av barer/varsler *inne i* BigWigs eller EXBoss. Da sender de ingenting.
-  Bruk «Skjul originaler» i TimerHub i stedet.
-- EXBoss sine timerbarer må være slått PÅ i EXBoss for at timerne skal komme gjennom.
-- BigWigs-visningen kobles på først når BigWigs-kjernen lastes (når du går inn i en instans).
-- Valg av evner, navn og stemmer gjøres fortsatt i hver addon.
+## Important
+- Hiding only applies to **new** timers/warnings from real fights. Test bars and previews
+  from BigWigs (`/bw`) and EXBoss's settings bypass it and will still show.
+- Don't turn off bars/warnings *inside* BigWigs or EXBoss. Then they send nothing.
+  Use "Hide originals" in TimerHub instead.
+- EXBoss's timer bars must be turned ON in EXBoss for the timers to come through.
+- The BigWigs display is only hooked once the BigWigs core loads (when you enter an instance).
+- Ability choices, names and voices are still configured in each addon.
 
-## Ikke med (ennå)
-- Auraer: BigWigs sine er private auras (beskyttet av Blizzard og kan ikke flyttes),
-  og NSRT sender ikke ut aura-data på en måte vi kan lytte på.
-- Nameplate-ikoner, InfoBox, proximity og NSRT sine notater/ready check.
+## Not included (yet)
+- Auras: BigWigs' are private auras (protected by Blizzard and can't be moved),
+  and NSRT doesn't send out aura data in a way we can listen to.
+- Nameplate icons, InfoBox, proximity, and NSRT's notes/ready check.
 
-## Duplikater (Innstillinger > Duplikater)
-- **Vis bare én addons timer per evne:** har BigWigs og EXBoss timer for samme evne,
-  vises bare den foretrukne addonen sin – også når tidene er ulike.
-- **Foretrukket addon:** BigWigs eller EXBoss. Styrer også navn og ikon.
-- **Respekter det du har slått av i BigWigs:** har du slått av bar eller melding for en evne
-  i BigWigs, skjules den også når EXBoss sender den. Gjelder når evnen har en vanlig spell-ID
-  (ikke rene Blizzard-timeline-timere, der ID-en er skjult av spillet).
-- EXBoss sin nedtelling blir aldri en bar, så en bar du har slått av i EXBoss forblir av.
+## Duplicates (Settings > Duplicates)
+- **Show only one addon's timer per ability:** if BigWigs and EXBoss both have a timer for the same ability,
+  only the preferred addon's is shown – even when the times differ.
+- **Preferred addon:** BigWigs or EXBoss. Also controls name and icon.
+- **Respect what you have disabled in BigWigs:** if you have turned off the bar or message for an ability
+  in BigWigs, it is also hidden when EXBoss sends it. Applies when the ability has a normal spell ID
+  (not pure Blizzard timeline timers, where the ID is hidden by the game).
+- EXBoss's countdown never becomes a bar, so a bar you turned off in EXBoss stays off.
 
-## Slik slås ting sammen
-1. Samme Blizzard timeline-ID (sikrest, fungerer med secret values)
-2. Samme spell-ID innenfor sammenslåingsvinduet
-3. Samme tekst innenfor vinduet (når teksten ikke er secret)
-Tekst og ikon hentes fra BigWigs først, så EXBoss, så NSRT.
+## How things are merged
+1. Same Blizzard timeline ID (most reliable, works with secret values)
+2. Same spell ID within the merge window
+3. Same text within the window (when the text isn't secret)
+Text and icon are taken from BigWigs first, then EXBoss, then NSRT.

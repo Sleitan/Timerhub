@@ -1,51 +1,48 @@
-# TimerHub: notater for Claude Code
+# TimerHub: notes for Claude Code
 
-TimerHub er et lett retail-WoW-addon (Lua, Interface 12.x / Midnight) som samler timere,
-varsler, nedtellinger og cast-varsler fra BigWigs, EXBoss og Northern Sky Raid Tools (NSRT)
-i fire egne visningsområder, slår sammen duplikater og kan skjule originalvisningene
-(lyd og stemmer fortsetter). Brukerdokumentasjon: README.md (norsk).
+TimerHub is a lightweight retail WoW addon (Lua, Interface 12.x / Midnight) that gathers timers,
+warnings, countdowns and cast alerts from BigWigs, EXBoss and Northern Sky Raid Tools (NSRT)
+into four display areas of its own, merges duplicates and can hide the original displays
+(sound and voices keep working). User documentation: README.md.
 
-- GitHub: https://github.com/Sleitan/Timerhub (bruker Sleitan)
-- Repo-roten ER addon-mappa (TimerHub.toc ligger i roten).
-- Installert kopi i spillet:
+- GitHub: https://github.com/Sleitan/Timerhub (user Sleitan), remote `git@github.com:Sleitan/Timerhub.git` (SSH)
+- The repo root IS the addon folder (TimerHub.toc is in the root).
+- Installed copy in the game:
   `/home/simen/Faugus/battlenet/drive_c/Program Files (x86)/World of Warcraft/_retail_/Interface/AddOns/TimerHub`
+- The SSH key has a passphrase, so the user pushes themselves (`git push`).
+- Ask the user (Sleitan) before force-pushing, choosing a license, or replacing the installed addon
+  folder with a symlink to the repo (handy for development, but it deletes the installed copy).
 
-## Første oppgave: få repoet på GitHub
-1. `git init -b main` og `git remote add origin https://github.com/Sleitan/Timerhub.git`
-2. `git fetch origin`. Har repoet allerede commits (README/LICENSE fra opprettelsen),
-   så rebase oppå `origin/main` i stedet for å force-pushe. Ved konflikt i README.md: behold vår.
-3. Første commit, så `git push -u origin main`.
-4. Spør Simen før force-push, valg av lisens, eller å erstatte den installerte addon-mappa
-   med en symlink til repoet (praktisk for utvikling, men den sletter den installerte kopien).
+## Files
+- `TimerHub.toc`: load order; Core → Display → Options → Sources/* → Init
+- `Core.lua`: shared state, merging and dedup
+- `Display.lua`: the four areas (timers, cast alerts, text warnings, countdown)
+- `Options.lua`: settings panel; `Init.lua`: startup, events, `/th` commands, Blizzard CVars
+- `Sources/BigWigs.lua`, `EXBoss.lua`, `NSRT.lua`, `Blizzard.lua`: one hook per source
+- SavedVariables: `TimerHubDB` (lives in WTF/, never in the repo)
+- Hook labels (`TH.Wrap`/`TH.Hidden`) double as `TH.stats` keys read by `/th debug` in Init.lua:
+  keep them identical across files. Labels containing `(` are helper hooks, shown only when they fail.
 
-## Filer
-- `TimerHub.toc`: lasterekkefølge; Core → Display → Options → Sources/* → Init
-- `Core.lua`: felles tilstand, sammenslåing og dedup
-- `Display.lua`: de fire områdene (timere, cast-varsler, tekstvarsler, nedtelling)
-- `Options.lua`: innstillingspanel; `Init.lua`: oppstart, hendelser, `/th`-kommandoer, Blizzard-CVars
-- `Sources/BigWigs.lua`, `EXBoss.lua`, `NSRT.lua`, `Blizzard.lua`: én kobling per kilde
-- SavedVariables: `TimerHubDB` (ligger i WTF/, aldri i repoet)
+## Lessons from development
+- BigWigs: listen via `BigWigsLoader.RegisterMessage` (always loaded): `BigWigs_StartBar`,
+  `BigWigs_StopBar`, `BigWigs_Message`, `BigWigs_StartCountdown`. `eventId` on bar start
+  (arg 8 or 9) is Blizzard's encounter timeline ID, the most reliable key for matching
+  across addons, even when other values are secret values.
+- `BigWigs:GetPlugin()` only returns a copy. The real Bars plugin arrives as an argument in
+  `BigWigs_BarCreated`. Real Countdown plugin: search `BigWigs:GetPluginOptions()` recursively
+  for a `handler` with `moduleName == "Countdown"`.
+- BigWigs Messages has no real reference: scan `UIParent:GetChildren()` for unnamed
+  frames (FULLSCREEN_DIALOG, 2000x80, frame level 20/30) and hook OnShow. Always check
+  `frame.IsForbidden and frame:IsForbidden()` first, wrap the rest in `pcall`, max 5 scans per
+  session (protected Blizzard frames like the shop UI throw errors otherwise).
+- NSRT: `NSAPI.RegisterCallback(target, event, callback, owner)` passes an extra argument
+  that shifts the parameters.
+- Status: BigWigs, EXBoss and Blizzard's own warnings are confirmed in raid/dungeon.
+  NSRT reminders are not confirmed in real combat.
+- There used to be a Lua test harness (mocked WoW API), but it isn't included here.
+  Feel free to create a new one under `tests/`.
 
-## Lærdom fra utviklingen
-- BigWigs: lytt via `BigWigsLoader.RegisterMessage` (alltid lastet): `BigWigs_StartBar`,
-  `BigWigs_StopBar`, `BigWigs_Message`, `BigWigs_StartCountdown`. `eventId` på bar-start
-  (arg 8 eller 9) er Blizzards encounter-timeline-ID, den sikreste nøkkelen for å matche på
-  tvers av addons, også når andre verdier er secret values.
-- `BigWigs:GetPlugin()` gir bare en kopi. Ekte Bars-plugin kommer som argument i
-  `BigWigs_BarCreated`. Ekte Countdown-plugin: søk rekursivt i `BigWigs:GetPluginOptions()`
-  etter `handler` med `moduleName == "Countdown"`.
-- BigWigs Messages har ingen ekte referanse: skann `UIParent:GetChildren()` etter navnløse
-  frames (FULLSCREEN_DIALOG, 2000x80, frame level 20/30) og hook OnShow. Sjekk alltid
-  `frame.IsForbidden and frame:IsForbidden()` først, pakk resten i `pcall`, maks 5 skann per
-  økt (beskyttede Blizzard-frames som butikk-UI kaster ellers feil).
-- NSRT: `NSAPI.RegisterCallback(target, event, callback, owner)` sender et ekstra argument
-  som forskyver parameterne.
-- Status: BigWigs, EXBoss og Blizzards egne varsler er bekreftet i raid/dungeon.
-  NSRT-reminders er ikke bekreftet i ekte kamp.
-- Det fantes en Lua-testharness (mocket WoW-API) tidligere, men den er ikke med her.
-  Lag gjerne en ny under `tests/`.
-
-## Kilder til de andre addonene
+## Sources for the other addons
 - https://github.com/BigWigsMods/BigWigs
 - https://github.com/Reloe/NorthernSkyRaidTools
 - https://github.com/Ex-wind/EXBOSS

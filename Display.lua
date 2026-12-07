@@ -1,5 +1,5 @@
--- TimerHub: visning
--- Fire områder som kan flyttes: timere, cast-varsler, tekstvarsler og nedtelling.
+-- TimerHub: display
+-- Four movable areas: timers, cast alerts, text warnings and countdown.
 local _, ns = ...
 local TH = ns.TH
 
@@ -14,7 +14,7 @@ TH.COLORS = {
 }
 
 ------------------------------------------------------------------------
--- Media (LibSharedMedia hvis BigWigs/NSRT har lastet den)
+-- Media (LibSharedMedia if BigWigs/NSRT has loaded it)
 ------------------------------------------------------------------------
 local function LSM() return LibStub and LibStub("LibSharedMedia-3.0", true) end
 function TH:Font()
@@ -32,7 +32,7 @@ function TH:MediaList(kind)
 end
 
 ------------------------------------------------------------------------
--- Hjelpere
+-- Helpers
 ------------------------------------------------------------------------
 local function SafeSetTexture(tex, icon)
 	if type(icon) == "nil" then tex:Hide() return end
@@ -56,9 +56,9 @@ local function FormatTime(r)
 end
 
 ------------------------------------------------------------------------
--- Plassering: dra, piltaster, rutenett og snapping
--- Alle posisjoner lagres som avstand fra skjermens midtpunkt (CENTER/CENTER),
--- så X/Y-verdiene i innstillingene betyr det samme som det du ser.
+-- Positioning: dragging, arrow keys, grid and snapping
+-- All positions are stored as offsets from the screen center (CENTER/CENTER),
+-- so the X/Y values in the settings mean the same as what you see.
 ------------------------------------------------------------------------
 local function PlaceMover(f)
 	local pt = f.cfg.point
@@ -72,7 +72,7 @@ local function Snap(v)
 	return floor(v + 0.5)
 end
 
--- Gjør om rammens nåværende plassering til midtpunkt-koordinater (i rammens egen skala).
+-- Convert the frame's current position to center coordinates (in the frame's own scale).
 local function Normalize(f, snap)
 	local fx, fy = f:GetCenter()
 	local ux, uy = UIParent:GetCenter()
@@ -80,7 +80,7 @@ local function Normalize(f, snap)
 	local s = f:GetEffectiveScale() / UIParent:GetEffectiveScale()
 	local x, y = fx - ux / s, fy - uy / s
 	if snap then x, y = Snap(x), Snap(y) else x, y = floor(x + 0.5), floor(y + 0.5) end
-	local pt = f.cfg.point -- endre tabellen på stedet, så innstillingene fortsatt peker på den
+	local pt = f.cfg.point -- modify the table in place, so the settings still point to it
 	pt[1], pt[2], pt[3], pt[4] = "CENTER", "CENTER", x, y
 	PlaceMover(f)
 end
@@ -135,7 +135,7 @@ local function MakeMover(key, label, cfg)
 		TH:SyncPositionSettings(self)
 	end)
 	f:SetScript("OnUpdate", function(self)
-		if self.moving then -- vis koordinater mens du drar
+		if self.moving then -- show coordinates while dragging
 			local fx, fy = self:GetCenter()
 			local ux, uy = UIParent:GetCenter()
 			if fx and ux then
@@ -148,11 +148,11 @@ local function MakeMover(key, label, cfg)
 		if button == "LeftButton" then
 			TH:SelectMover(self)
 		elseif button == "RightButton" then
-			if IsShiftKeyDown() then -- Shift+høyreklikk: tilbake til standardplassering
+			if IsShiftKeyDown() then -- Shift+right-click: back to the default position
 				local def = TH.defaults[self.cfgKey].point
 				local pt = self.cfg.point
 				pt[1], pt[2], pt[3], pt[4] = def[1], def[2], def[3], def[4]
-			else -- høyreklikk: sentrer vannrett
+			else -- right-click: center horizontally
 				self.cfg.point[3] = 0
 			end
 			PlaceMover(self)
@@ -160,7 +160,7 @@ local function MakeMover(key, label, cfg)
 			TH:SyncPositionSettings(self)
 		end
 	end)
-	-- Piltaster flytter valgt boks (Shift = 10 px). Andre taster går videre til spillet.
+	-- Arrow keys move the selected box (Shift = 10 px). Other keys pass through to the game.
 	f:SetScript("OnKeyDown", function(self, k)
 		if InCombatLockdown() then return end
 		local step = IsShiftKeyDown() and 10 or 1
@@ -185,7 +185,7 @@ local function MakeMover(key, label, cfg)
 end
 
 ------------------------------------------------------------------------
--- Rutenett
+-- Grid
 ------------------------------------------------------------------------
 function TH:ShowGrid(show)
 	if show and InCombatLockdown() then return end
@@ -223,7 +223,7 @@ function TH:ShowGrid(show)
 end
 
 ------------------------------------------------------------------------
--- Bar-grupper (timere og casts)
+-- Bar groups (timers and casts)
 ------------------------------------------------------------------------
 local function CreateBar(parent)
 	local b = CreateFrame("StatusBar", nil, parent)
@@ -286,7 +286,7 @@ local function RefreshGroup(g, entries, now, accept, owners)
 		if e and i <= cfg.max and (g.enabled == nil or g.enabled()) then
 			if b.entry ~= e or b.version ~= e.version then
 				b.entry, b.version = e, e.version
-				b.name:SetText(TH.Has(e.text) and e.text or "?")  -- secret-tekst er OK i SetText
+				b.name:SetText(TH.Has(e.text) and e.text or "?")  -- secret text is OK in SetText
 				SafeSetTexture(b.icon, e.icon)
 				b.tag:SetText(SourceTag(e.srcSet, cfg.showTags))
 			end
@@ -307,7 +307,7 @@ local function RefreshGroup(g, entries, now, accept, owners)
 end
 
 ------------------------------------------------------------------------
--- Tekstvarsler
+-- Text warnings
 ------------------------------------------------------------------------
 local function CreateWarning(parent)
 	local w = CreateFrame("Frame", nil, parent)
@@ -324,7 +324,7 @@ local function CreateWarning(parent)
 end
 
 ------------------------------------------------------------------------
--- Nedtelling (store tall for det som skjer snart)
+-- Countdown (big numbers for what happens soon)
 ------------------------------------------------------------------------
 local function CreateCountdown(parent)
 	local c = CreateFrame("Frame", nil, parent)
@@ -341,7 +341,7 @@ local function CreateCountdown(parent)
 end
 
 ------------------------------------------------------------------------
--- Oppdatering
+-- Updating
 ------------------------------------------------------------------------
 local ACCEPT_BARS = { boss = true, assign = true }
 local ACCEPT_CASTS = { cast = true }
@@ -352,7 +352,7 @@ function TH:RefreshDisplay()
 	RefreshGroup(self.groups.bars, self.entries, now, ACCEPT_BARS, owners)
 	RefreshGroup(self.groups.casts, self.entries, now, ACCEPT_CASTS, owners)
 
-	-- Varsler
+	-- Warnings
 	local wc = db.warn
 	for i, w in ipairs(self.warnFrames) do
 		local d = i <= wc.max and self.warnings[i]
@@ -375,7 +375,7 @@ function TH:RefreshDisplay()
 		end
 	end
 
-	-- Nedtelling: den timeren som er nærmest, innenfor terskelen
+	-- Countdown: the nearest timer within the threshold
 	local cd, cc = self.countdown, db.countdown
 	local best
 	if cc.enabled then
@@ -403,7 +403,7 @@ function TH:RefreshDisplay()
 	end
 end
 
--- Kalles når innstillinger endres
+-- Called when settings change
 function TH:ApplySettings()
 	local db, font = self.db, self:Font()
 	for _, m in ipairs(self.movers) do
@@ -452,13 +452,13 @@ end
 function TH:InitDisplay()
 	local db = self.db
 	self.groups = {}
-	local barsAnchor = MakeMover("Bars", "TimerHub – timere", db.bars)
+	local barsAnchor = MakeMover("Bars", "TimerHub – timers", db.bars)
 	local castAnchor = MakeMover("Casts", "TimerHub – casts", db.casts)
-	self.warnAnchor = MakeMover("Warn", "TimerHub – varsler", db.warn)
-	self.cdAnchor = MakeMover("Countdown", "TimerHub – nedtelling", db.countdown)
+	self.warnAnchor = MakeMover("Warn", "TimerHub – warnings", db.warn)
+	self.cdAnchor = MakeMover("Countdown", "TimerHub – countdown", db.countdown)
 	self.movers = { barsAnchor, castAnchor, self.warnAnchor, self.cdAnchor }
 
-	-- Alle frames lages på forhånd, så vi aldri oppretter noe midt i kamp.
+	-- All frames are created up front, so we never create anything mid-combat.
 	local function NewGroup(anchor, cfg, enabled)
 		local g = { anchor = anchor, cfg = cfg, bars = {}, enabled = enabled }
 		for i = 1, MAX_POOL do g.bars[i] = CreateBar(anchor) end

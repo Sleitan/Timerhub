@@ -1,11 +1,11 @@
--- TimerHub: oppstart, hendelser og /th-kommandoer
+-- TimerHub: startup, events and /th commands
 local _, ns = ...
 local TH = ns.TH
 local GetTime = GetTime
 
 local function HookSources()
 	local hooked = {}
-	if TH:InitBigWigs() or TH.bwHooked then hooked[#hooked + 1] = TH.bwPluginsWrapped and "BigWigs" or "BigWigs (visning kobles på i instans)" end
+	if TH:InitBigWigs() or TH.bwHooked then hooked[#hooked + 1] = TH.bwPluginsWrapped and "BigWigs" or "BigWigs (display hooks in on entering an instance)" end
 	if TH:InitEXBoss() or TH.exHooked then hooked[#hooked + 1] = "EXBoss" end
 	if TH:InitNSRT() or TH.nsHooked then hooked[#hooked + 1] = "NSRT" end
 	TH:InitBlizzard()
@@ -13,7 +13,7 @@ local function HookSources()
 end
 
 ------------------------------------------------------------------------
--- Blizzards innebygde timeline/varsler (styres via CVars, slik BigWigs også gjør)
+-- Blizzard's built-in timeline/warnings (controlled via CVars, as BigWigs also does)
 ------------------------------------------------------------------------
 local CVARS = { blizzTimeline = "encounterTimelineEnabled", blizzWarnings = "encounterWarningsEnabled" }
 local changedByUs = {}
@@ -26,7 +26,7 @@ function TH:ApplyBlizzard()
 				changedByUs[cvar] = true
 				if C_CVar.GetCVar(cvar) ~= "0" and not self.cvarWarned then
 					self.cvarWarned = true
-					self:Print("Fikk ikke endret", cvar, "– spillet eller en annen addon overstyrer den.")
+					self:Print("Could not change", cvar, "– the game or another addon is overriding it.")
 				end
 			end
 		elseif changedByUs[cvar] then
@@ -46,13 +46,13 @@ f:SetScript("OnEvent", function(_, event, arg1)
 	if event == "ADDON_LOADED" then
 		if arg1 == "TimerHub" then
 			if type(TimerHubDB) ~= "table" or TimerHubDB.version ~= TH.DB_VERSION then
-				TimerHubDB = {} -- nytt format fra 0.2
+				TimerHubDB = {} -- new format since 0.2
 			end
 			TH.db = TH.MergeDefaults(TH.defaults, TimerHubDB)
 			TH:InitDisplay()
 			TH:InitOptions()
 		elseif TH.db then
-			HookSources() -- i tilfelle en kilde lastes etter oss
+			HookSources() -- in case a source loads after us
 		end
 	elseif event == "PLAYER_LOGIN" then
 		HookSources()
@@ -66,28 +66,28 @@ f:SetScript("OnEvent", function(_, event, arg1)
 end)
 
 ------------------------------------------------------------------------
--- Testmodus
+-- Test mode
 ------------------------------------------------------------------------
 function TH:RunTest()
 	self:Clear()
 	local now = GetTime()
 	local function icon(id) return C_Spell and C_Spell.GetSpellTexture(id) or 134400 end
-	-- Samme Blizzard-event fra BigWigs og EXBoss -> én bar (BW EX)
+	-- Same Blizzard event from BigWigs and EXBoss -> one bar (BW EX)
 	self:Upsert("bigwigs", "test1", { eventId = 990001, text = "Void Slam", icon = icon(5782), expires = now + 12, duration = 12 })
 	self:Upsert("exboss", "test1", { eventId = 990001, text = "Void Slam (EX)", icon = icon(5782), expires = now + 12.3, duration = 12 })
-	-- Samme spell, nesten samme tid -> én bar
+	-- Same spell, almost the same time -> one bar
 	self:Upsert("bigwigs", "test2", { spellId = 1449, text = "Arcane Orbs", icon = icon(1449), expires = now + 20, duration = 25 })
 	self:Upsert("exboss", "test2", { spellId = 1449, text = "Orbs", icon = icon(1449), expires = now + 21, duration = 25 })
-	-- Snart -> rød bar og nedtelling
+	-- Soon -> red bar and countdown
 	self:Upsert("exboss", "test3", { text = "Shadow Crash", icon = icon(118), expires = now + 7, duration = 10 })
-	-- Din NSRT-assignment (lilla)
+	-- Your NSRT assignment (purple)
 	self:Upsert("nsrt", "test4", { category = "assign", spellId = 740, text = "Tranquility", icon = icon(740), expires = now + 15, duration = 15 })
-	-- Cast-varsel fra EXBoss
+	-- Cast alert from EXBoss
 	self:Upsert("exboss", "cast:test", { category = "cast", spellId = 116, text = "Frostbolt (trash)", icon = icon(116), expires = now + 3, duration = 3 })
-	-- Samme varsel fra to kilder -> én linje
-	self:AddWarning("bigwigs", { text = "Soak nå!", spellId = 1449, icon = icon(1449), color = { 1, 0.6, 0.1 } })
+	-- Same warning from two sources -> one line
+	self:AddWarning("bigwigs", { text = "Soak now!", spellId = 1449, icon = icon(1449), color = { 1, 0.6, 0.1 } })
 	self:AddWarning("exboss", { text = "Soak", spellId = 1449, icon = icon(1449) })
-	self:Print("Testmodus: like timere og varsler er slått sammen (se BW/EX-merkene).")
+	self:Print("Test mode: identical timers and warnings are merged (see the BW/EX tags).")
 end
 
 SLASH_TIMERHUB1 = "/th"
@@ -98,59 +98,59 @@ SlashCmdList.TIMERHUB = function(msg)
 		TH:OpenOptions()
 	elseif cmd == "unlock" or cmd == "lock" then
 		TH:SetLocked(cmd == "lock")
-		TH:Print(cmd == "lock" and "Låst." or "Låst opp – dra boksene dit du vil ha dem.")
+		TH:Print(cmd == "lock" and "Locked." or "Unlocked – drag the boxes where you want them.")
 	elseif cmd == "grid" then
 		TH.db.showGrid = not TH.db.showGrid
 		TH:ShowGrid(not TH.db.locked and TH.db.showGrid)
-		TH:Print("Rutenett", TH.db.showGrid and "på (vises når boksene er låst opp)." or "av.")
+		TH:Print("Grid", TH.db.showGrid and "on (shown when the boxes are unlocked)." or "off.")
 	elseif cmd == "test" then
 		TH:RunTest()
 	elseif cmd == "clear" then
 		TH:Clear()
 	elseif cmd == "status" then
 		local h = HookSources()
-		TH:Print("Koblet til:", #h > 0 and table.concat(h, ", ") or "ingen", "| aktive timere:", #TH.entries)
+		TH:Print("Hooked into:", #h > 0 and table.concat(h, ", ") or "none", "| active timers:", #TH.entries)
 	elseif cmd == "debug" then
 		TH:Debug()
 	elseif cmd == "reset" then
 		TimerHubDB = nil
-		TH:Print("Innstillinger nullstilt. Skriv /reload.")
+		TH:Print("Settings reset. Type /reload.")
 	else
-		TH:Print("/th (innstillinger) | unlock | lock | grid | test | clear | status | debug | reset")
+		TH:Print("/th (settings) | unlock | lock | grid | test | clear | status | debug | reset")
 	end
 end
 
 ------------------------------------------------------------------------
--- Feilsøking: /th debug
+-- Troubleshooting: /th debug
 ------------------------------------------------------------------------
 function TH:Debug()
 	HookSources()
 	local fixed = self:CheckWraps()
 	local y, n = "|cff55ff55", "|cffff5555"
 	self:Print("---- debug ----")
-	self:Print("BigWigs loader:", BigWigsLoader and (y .. "ja|r") or (n .. "nei|r"),
-		"| visning:", self.BigWigsPluginsFound and self.BigWigsPluginsFound() or "?")
-	self:Print("EXBoss:", (ExBoss and ExBoss.UI and ExBoss.UI.TimerBar) and (y .. "ja|r") or (n .. "nei|r"),
-		"| NSRT:", NSAPI and (y .. "ja|r") or (n .. "nei|r"))
+	self:Print("BigWigs loader:", BigWigsLoader and (y .. "yes|r") or (n .. "no|r"),
+		"| display:", self.BigWigsPluginsFound and self.BigWigsPluginsFound() or "?")
+	self:Print("EXBoss:", (ExBoss and ExBoss.UI and ExBoss.UI.TimerBar) and (y .. "yes|r") or (n .. "no|r"),
+		"| NSRT:", NSAPI and (y .. "yes|r") or (n .. "no|r"))
 	local hides = {}
 	for k, v in pairs(self.db.hide) do if v then hides[#hides + 1] = k end end
 	table.sort(hides)
-	self:Print("Skjul på:", #hides > 0 and table.concat(hides, ", ") or (n .. "ingen|r"))
-	if fixed > 0 then self:Print(n .. fixed .. " wrap(s) var byttet ut og er lagt på igjen|r") end
-	self:Print("Koblinger (kall / skjult):")
+	self:Print("Hide on:", #hides > 0 and table.concat(hides, ", ") or (n .. "none|r"))
+	if fixed > 0 then self:Print(n .. fixed .. " wrap(s) had been replaced and were reapplied|r") end
+	self:Print("Hooks (calls / hidden):")
 	for _, w in ipairs(self.wraps) do
 		local ok = w.tbl[w.name] == w.func
-		if ok and w.label:find("%(") then -- hjelpekoblinger vises bare hvis de feiler
+		if ok and w.label:find("%(") then -- helper hooks are only shown if they fail
 		else print(("   %s%s|r  %d / %d"):format(ok and y or n, w.label, w.stat.calls, w.stat.hidden)) end
 	end
-	for _, label in ipairs({ "BigWigs meldinger", "Blizzard varsler" }) do
+	for _, label in ipairs({ "BigWigs messages", "Blizzard warnings" }) do
 		local st = self.stats[label]
 		if st then print(("   %s%s|r  %d / %d"):format(y, label, st.calls, st.hidden)) end
 	end
 	local nsr = self.stats["NSRT reminders"]
 	print(("   %sNSRT reminders|r  %d / %d"):format(nsr and y or n, nsr and nsr.calls or 0, nsr and nsr.hidden or 0))
-	if #self.wraps == 0 then print("   " .. n .. "ingen – ingenting er koblet på ennå|r") end
+	if #self.wraps == 0 then print("   " .. n .. "none – nothing is hooked yet|r") end
 	if C_CVar then
-		self:Print("Blizzard timeline:", C_CVar.GetCVar("encounterTimelineEnabled"), "| Blizzard varsler:", C_CVar.GetCVar("encounterWarningsEnabled"))
+		self:Print("Blizzard timeline:", C_CVar.GetCVar("encounterTimelineEnabled"), "| Blizzard warnings:", C_CVar.GetCVar("encounterWarningsEnabled"))
 	end
 end

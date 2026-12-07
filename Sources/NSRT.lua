@@ -1,14 +1,14 @@
--- TimerHub: Northern Sky Raid Tools-kilde
--- NSRT-remindere er dine egne assignments og slås ikke sammen med boss-timere,
--- men vises i samme liste med egen farge.
+-- TimerHub: Northern Sky Raid Tools source
+-- NSRT reminders are your own assignments and are not merged with boss timers,
+-- but are shown in the same list with their own color.
 local _, ns = ...
 local TH = ns.TH
 local PlainNumber = TH.PlainNumber
 local GetTime = GetTime
 
--- NSAPI.RegisterCallback sender alltid med et ekstra (tomt) argument, så
--- CallbackHandler kaller oss med (nil, event, info, frame). Registrerer vi
--- direkte på NSRT får vi (event, info, frame). Vi håndterer begge.
+-- NSAPI.RegisterCallback always passes an extra (empty) argument, so
+-- CallbackHandler calls us with (nil, event, info, frame). If we register
+-- directly on NSRT we get (event, info, frame). We handle both.
 local function Args(...)
 	local a, b, c, d = ...
 	if type(a) == "string" then return b, c end
@@ -37,7 +37,7 @@ local function Show(...)
 			frame:SetAlpha(0)
 			st.hidden = st.hidden + 1
 		else
-			frame:SetAlpha(1) -- frames gjenbrukes; gjør dem synlige igjen hvis valget er av
+			frame:SetAlpha(1) -- frames are reused; make them visible again if the option is off
 		end
 	end
 end
@@ -54,7 +54,7 @@ function TH:InitNSRT()
 	if not register or self.nsHooked then return end
 	self.nsHooked = true
 	register("NSRT_REMINDER_SHOW", Show)
-	-- Når Timeline Reminders tar over visningen, sender NSRT disse i stedet.
+	-- When Timeline Reminders take over the display, NSRT sends these instead.
 	register("NSRT_ALERT_WOULD_SHOW", Show)
 	register("NSRT_ALERT_WOULD_HIDE", Hide)
 	register("NSRT_HIDE_REMINDERS", function() TH:RemoveWhere("nsrt") end)

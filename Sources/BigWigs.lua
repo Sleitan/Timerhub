@@ -1,29 +1,29 @@
--- TimerHub: BigWigs-kilde
--- Bruker BigWigs sitt offentlige meldingssystem (BigWigsLoader.RegisterMessage),
--- som alltid er lastet selv om BigWigs-kjernen er load-on-demand.
+-- TimerHub: BigWigs source
+-- Uses BigWigs' public message system (BigWigsLoader.RegisterMessage),
+-- which is always loaded even though the BigWigs core is load-on-demand.
 local _, ns = ...
 local TH = ns.TH
 local Plain, PlainNumber = TH.Plain, TH.PlainNumber
 local GetTime = GetTime
 
-local owner = {}  -- egen "modul"-nøkkel hos BigWigs
+local owner = {}  -- our own "module" key in BigWigs
 
--- BigWigs sine fargenavn -> RGB
+-- BigWigs color names -> RGB
 local BW_COLORS = {
 	red = { 1, 0.25, 0.25 }, orange = { 1, 0.6, 0.1 }, yellow = { 1, 0.9, 0.2 },
 	green = { 0.3, 1, 0.3 }, cyan = { 0.3, 0.9, 1 }, blue = { 0.4, 0.6, 1 },
 	purple = { 0.75, 0.45, 1 },
 }
 
--- Boss-moduler sender eventId på plass 9, Timeline-pluginen på plass 8.
--- Handle: modul+tekst når det finnes (det er det StopBar bruker), ellers eventId.
+-- Boss modules send eventId in position 9, the Timeline plugin in position 8.
+-- Handle: module+text when available (that is what StopBar uses), otherwise eventId.
 local function Handles(module, text, eventId)
 	local mh = module and Plain(text) and ("m:" .. tostring(module) .. ":" .. text) or nil
 	local eh = eventId and ("e:" .. eventId) or nil
 	return mh, eh
 end
 
-local WrapPlugins -- defineres lenger ned
+local WrapPlugins -- defined further down
 
 local function StartBar(_, module, key, text, time, icon, _, maxTime, arg8, arg9)
 	if not TH.bwPluginsWrapped then WrapPlugins() end
@@ -89,14 +89,14 @@ local function Message(_, _, key, text, color, icon, emphasized)
 	})
 end
 
--- Skjul BigWigs sine egne visninger ved å legge oss foran plugin-funksjonene.
--- BigWigs slår opp funksjonen på nytt for hver melding, så dette virker uten å
--- avregistrere noe. Data kommer fortsatt til oss, og lyd/stemmer spilles som før.
--- BigWigs:GetPlugin() gir bare en KOPI med noen få felter, ikke selve plugin-en.
--- Derfor finner vi de ekte plugin-ene/visningene på andre måter:
---   Barer:      BigWigs_BarCreated-meldingen inneholder den ekte bar-plugin-en
---   Nedtelling: den ekte plugin-en ligger som "handler" i BigWigs sine innstillinger
---   Meldinger:  ingen vei til plugin-en, så vi stopper de to tekstrammene den bruker
+-- Hide BigWigs' own displays by placing ourselves in front of the plugin functions.
+-- BigWigs looks the function up again for every message, so this works without
+-- unregistering anything. Data still reaches us, and sound/voices play as before.
+-- BigWigs:GetPlugin() only returns a COPY with a few fields, not the plugin itself.
+-- So we find the real plugins/displays in other ways:
+--   Bars:      the BigWigs_BarCreated message contains the real bar plugin
+--   Countdown: the real plugin sits as "handler" in BigWigs' options
+--   Messages:  no route to the plugin, so we stop the two text frames it uses
 TH.bw = { bars = false, countdown = false, msgFrames = 0 }
 
 local function FindHandler(tbl, name, seen, depth)
@@ -115,9 +115,9 @@ end
 local function WrapBars(plugin)
 	if TH.bw.bars or type(plugin) ~= "table" or plugin.moduleName ~= "Bars" then return end
 	if TH.Wrap(plugin, "BigWigs_StartBar", function(orig, ...)
-		if TH.db.hide.bwBars then TH.Hidden("BigWigs barer") return end
+		if TH.db.hide.bwBars then TH.Hidden("BigWigs bars") return end
 		return orig(...)
-	end, "BigWigs barer") then
+	end, "BigWigs bars") then
 		TH.bw.bars = true
 	end
 end
@@ -128,19 +128,19 @@ local function WrapCountdown()
 	if not ok or type(opts) ~= "table" then return end
 	local plugin = FindHandler(opts.Countdown, "Countdown", {}, 0)
 	if not plugin then return end
-	-- Nedtellings-pluginen har et "audioOnly"-flagg: tallene skjules, stemmen beholdes.
+	-- The countdown plugin has an "audioOnly" flag: numbers are hidden, the voice is kept.
 	if TH.Wrap(plugin, "BigWigs_StartCountdown", function(orig, self, ev, module, key, text, time, guid, voice, start, audioOnly, audioStart)
-		if TH.db.hide.bwCountdown and not audioOnly then audioOnly = true; TH.Hidden("BigWigs nedtelling") end
+		if TH.db.hide.bwCountdown and not audioOnly then audioOnly = true; TH.Hidden("BigWigs countdown") end
 		return orig(self, ev, module, key, text, time, guid, voice, start, audioOnly, audioStart)
-	end, "BigWigs nedtelling") then
+	end, "BigWigs countdown") then
 		TH.bw.countdown = true
 	end
 end
 
--- Meldingsrammene til BigWigs har ingen navn, men et svært spesielt oppsett:
--- 2000x80, strata FULLSCREEN_DIALOG, fast frame level 20 (vanlig) eller 30 (uthevet).
--- Sjekk én ramme. Noen Blizzard-rammer er "forbidden" (butikk, betaling o.l.):
--- dem spør vi aldri om noe annet enn IsForbidden, og alt er pakket i pcall.
+-- BigWigs' message frames have no name, but a very particular setup:
+-- 2000x80, strata FULLSCREEN_DIALOG, fixed frame level 20 (normal) or 30 (emphasized).
+-- Check one frame. Some Blizzard frames are "forbidden" (shop, payment, etc.):
+-- we never ask those anything other than IsForbidden, and everything is wrapped in pcall.
 local function IsBigWigsMessageFrame(f)
 	if f.IsForbidden and f:IsForbidden() then return false end
 	if f:GetObjectType() ~= "Frame" or f:GetName() then return false end
@@ -152,12 +152,12 @@ end
 
 local scanAttempts = 0
 local function HookMessageFrames()
-	if TH.bw.msgFrames >= 2 or scanAttempts >= 5 then return end -- maks 5 søk per økt
+	if TH.bw.msgFrames >= 2 or scanAttempts >= 5 then return end -- max 5 scans per session
 	if not (C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("BigWigs_Plugins")) then return end
 	scanAttempts = scanAttempts + 1
 	TH.bw.hookedFrames = TH.bw.hookedFrames or {}
-	TH.stats["BigWigs meldinger"] = TH.stats["BigWigs meldinger"] or { calls = 0, hidden = 0 }
-	local st = TH.stats["BigWigs meldinger"]
+	TH.stats["BigWigs messages"] = TH.stats["BigWigs messages"] or { calls = 0, hidden = 0 }
+	local st = TH.stats["BigWigs messages"]
 	for _, f in ipairs({ UIParent:GetChildren() }) do
 		if not TH.bw.hookedFrames[f] then
 			local ok, match = pcall(IsBigWigsMessageFrame, f)
@@ -188,11 +188,11 @@ WrapPlugins = function()
 end
 
 function TH.BigWigsPluginsFound()
-	if not BigWigs or not BigWigs.GetPlugin then return "BigWigs-kjernen er ikke lastet (lastes i instans)" end
+	if not BigWigs or not BigWigs.GetPlugin then return "BigWigs core is not loaded (loads in instances)" end
 	local y, n = "|cff55ff55", "|cffff5555"
-	return ("barer %s|r, nedtelling %s|r, meldingsrammer %s%d/2|r"):format(
-		TH.bw.bars and (y .. "koblet") or (n .. "venter på første BigWigs-bar"),
-		TH.bw.countdown and (y .. "koblet") or (n .. "ikke funnet"),
+	return ("bars %s|r, countdown %s|r, message frames %s%d/2|r"):format(
+		TH.bw.bars and (y .. "hooked") or (n .. "waiting for first BigWigs bar"),
+		TH.bw.countdown and (y .. "hooked") or (n .. "not found"),
 		TH.bw.msgFrames >= 2 and y or n, TH.bw.msgFrames)
 end
 
@@ -200,9 +200,9 @@ local function BarCreated(_, plugin, bar)
 	if TH.bw.bars then return end
 	WrapBars(plugin)
 	UpdateDone()
-	-- Denne ene baren rakk å bli laget før vi fikk tak i plugin-en: stopp den.
+	-- This one bar was created before we got hold of the plugin: stop it.
 	if TH.bw.bars and TH.db.hide.bwBars and bar and bar.Stop then
-		TH.Hidden("BigWigs barer")
+		TH.Hidden("BigWigs bars")
 		C_Timer.After(0, function() pcall(bar.Stop, bar) end)
 	end
 end
@@ -212,9 +212,9 @@ function TH:InitBigWigs()
 	local L = BigWigsLoader
 	if not L or self.bwHooked then return end
 	self.bwHooked = true
-	-- BigWigs-kjernen lastes først når du går inn i en instans.
-	-- Plugin-ene lastes rett ETTER at kjernen melder seg klar, så vi prøver igjen
-	-- hvert halve sekund en liten stund, og ved første melding/bar som kommer.
+	-- The BigWigs core only loads when you enter an instance.
+	-- The plugins load right AFTER the core reports ready, so we retry
+	-- every half second for a while, and on the first message/bar that arrives.
 	L.RegisterMessage(owner, "BigWigs_CoreEnabled", function()
 		local tries = 0
 		local ticker
@@ -227,7 +227,7 @@ function TH:InitBigWigs()
 	L.RegisterMessage(owner, "BigWigs_StartCountdown", function() if not TH.bwPluginsWrapped then WrapPlugins() end end)
 	L.RegisterMessage(owner, "BigWigs_StartConfigureMode", function() if not TH.bwPluginsWrapped then WrapPlugins() end end)
 	L.RegisterMessage(owner, "BigWigs_BarCreated", BarCreated)
-	-- Boss-modulen inneholder valgene dine per evne (barer, meldinger osv.).
+	-- The boss module holds your per-ability choices (bars, messages, etc.).
 	L.RegisterMessage(owner, "BigWigs_OnBossEngage", function(_, module)
 		WrapPlugins()
 		if type(module) == "table" and module.CheckOption then TH.bwModule = module end
