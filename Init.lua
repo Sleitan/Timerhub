@@ -15,25 +15,37 @@ end
 ------------------------------------------------------------------------
 -- Blizzard's built-in timeline/warnings (controlled via CVars, as BigWigs also does)
 ------------------------------------------------------------------------
+-- Which CVars we turned off is saved (db.cvarOwned), so they can be turned back on after a /reload.
 local CVARS = { blizzTimeline = "encounterTimelineEnabled", blizzWarnings = "encounterWarningsEnabled" }
-local changedByUs = {}
 function TH:ApplyBlizzard()
 	if not (C_CVar and C_CVar.SetCVar) then return end
+	local owned = self.db.cvarOwned
 	for key, cvar in pairs(CVARS) do
 		if self.db.hide[key] then
 			if C_CVar.GetCVar(cvar) ~= "0" then
 				pcall(C_CVar.SetCVar, cvar, "0")
-				changedByUs[cvar] = true
-				if C_CVar.GetCVar(cvar) ~= "0" and not self.cvarWarned then
+				if C_CVar.GetCVar(cvar) == "0" then
+					owned[cvar] = true
+				elseif not self.cvarWarned then
 					self.cvarWarned = true
 					self:Print("Could not change", cvar, "– the game or another addon is overriding it.")
 				end
 			end
-		elseif changedByUs[cvar] then
-			C_CVar.SetCVar(cvar, "1")
-			changedByUs[cvar] = nil
+		elseif owned[cvar] then
+			pcall(C_CVar.SetCVar, cvar, "1")
+			owned[cvar] = nil
 		end
 	end
+end
+
+-- LibSharedMedia may load (or get new fonts/textures) after we styled everything.
+function TH:WatchMedia()
+	if self.lsmWatched then return end
+	local lsm = self.LSM and self.LSM()
+	if not lsm or not lsm.RegisterCallback then return end
+	self.lsmWatched = true
+	lsm.RegisterCallback(self, "LibSharedMedia_Registered", function() self:ApplySettingsSoon() end)
+	self:ApplySettingsSoon()
 end
 
 local f = CreateFrame("Frame")
@@ -45,17 +57,18 @@ f:RegisterEvent("PLAYER_ENTERING_WORLD")
 f:SetScript("OnEvent", function(_, event, arg1)
 	if event == "ADDON_LOADED" then
 		if arg1 == "TimerHub" then
-			if type(TimerHubDB) ~= "table" or TimerHubDB.version ~= TH.DB_VERSION then
-				TimerHubDB = {} -- new format since 0.2
-			end
+			TimerHubDB = TH.Migrate(TimerHubDB)
 			TH.db = TH.MergeDefaults(TH.defaults, TimerHubDB)
 			TH:InitDisplay()
 			TH:InitOptions()
 		elseif TH.db then
 			HookSources() -- in case a source loads after us
+			TH:WatchMedia()
 		end
 	elseif event == "PLAYER_LOGIN" then
 		HookSources()
+		TH:WatchMedia()
+		TH:ApplySettings()
 	elseif event == "ENCOUNTER_START" or event == "PLAYER_ENTERING_WORLD" then
 		HookSources()
 		TH:CheckWraps()
@@ -99,10 +112,12 @@ SlashCmdList.TIMERHUB = function(msg)
 		TH:OpenOptions()
 	elseif cmd == "unlock" or cmd == "lock" then
 		TH:SetLocked(cmd == "lock")
+		TH:RefreshOptions()
 		TH:Print(cmd == "lock" and "Locked." or "Unlocked – drag the boxes where you want them.")
 	elseif cmd == "grid" then
 		TH.db.showGrid = not TH.db.showGrid
 		TH:ShowGrid(not TH.db.locked and TH.db.showGrid)
+		TH:RefreshOptions()
 		TH:Print("Grid", TH.db.showGrid and "on (shown when the boxes are unlocked)." or "off.")
 	elseif cmd == "test" then
 		TH:RunTest()
@@ -114,8 +129,9 @@ SlashCmdList.TIMERHUB = function(msg)
 	elseif cmd == "debug" then
 		TH:Debug()
 	elseif cmd == "reset" then
-		TimerHubDB = nil
-		TH:Print("Settings reset. Type /reload.")
+		TH:ResetSettings()
+		TH:RefreshOptions(true)
+		TH:Print("All settings are back to their defaults.")
 	else
 		TH:Print("/th (settings) | unlock | lock | grid | test | clear | status | debug | reset")
 	end

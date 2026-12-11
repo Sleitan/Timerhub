@@ -2,12 +2,13 @@
 ## Title: TimerHub
 ## Notes: Gathers timers, warnings, countdowns and cast alerts from BigWigs, EXBoss and Northern Sky Raid Tools in one place.
 ## Author: Simen
-## Version: 0.5.0
+## Version: 0.6.0
 ## OptionalDeps: BigWigs, ExwindCore, EXBoss, NorthernSkyRaidTools, LibSharedMedia-3.0
 ## SavedVariables: TimerHubDB
 
 Core.lua
 Display.lua
+Widgets.lua
 Options.lua
 Sources\BigWigs.lua
 Sources\EXBoss.lua
